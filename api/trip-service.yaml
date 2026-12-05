@@ -1,0 +1,196 @@
+openapi: 3.1.0
+info:
+  title: trip-service
+  description: Управление поездками и маршрутами
+  version: 1.0.0
+paths:
+  /api/v1/trips:
+    post:
+      tags: [public]
+      summary: Создать новую поездку
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTripRequest' }
+            example:
+              fromLocation: "ул. Ленина, 10"
+              toLocation: "Главный корпус МГТУ"
+              departureAt: "2026-12-04T08:30:00Z"
+              totalSeats: 3
+              comment: "Еду на своей машине, не курю"
+      responses:
+        '201':
+          description: Поездка создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Trip' }
+        '400':
+          description: Ошибка валидации
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+    get:
+      tags: [public]
+      summary: Поиск поездок с пагинацией
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string }
+        - in: query
+          name: to
+          schema: { type: string }
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 20, maximum: 100 }
+      responses:
+        '200':
+          description: Список поездок
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripPage' }
+
+  /api/v1/trips/{id}:
+    get:
+      tags: [public]
+      summary: Получить детали поездки
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Детали поездки
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Trip' }
+
+  /api/v1/trips/{id}/status:
+    patch:
+      tags: [public]
+      summary: Отменить или завершить поездку
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTripStatusRequest' }
+      responses:
+        '200':
+          description: Статус обновлен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Trip' }
+
+  /internal/v1/trips/{id}/capacity:
+    get:
+      tags: [internal]
+      summary: Проверить доступные места
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Информация о вместимости
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripCapacity' }
+
+  /internal/v1/trips/{id}/reserve:
+    post:
+      tags: [internal]
+      summary: Зарезервировать место (используется в саге)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Место зарезервировано }
+        '409':
+          description: Нет мест или поездка отменена
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /internal/v1/trips/{id}/release:
+    post:
+      tags: [internal]
+      summary: Освободить место (компенсирующее действие саги)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Место освобождено }
+
+components:
+  schemas:
+    CreateTripRequest:
+      type: object
+      required: [fromLocation, toLocation, departureAt, totalSeats]
+      properties:
+        fromLocation: { type: string }
+        toLocation: { type: string }
+        departureAt: { type: string, format: date-time }
+        totalSeats: { type: integer, minimum: 1, maximum: 8 }
+        comment: { type: string }
+    UpdateTripStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [CANCELLED, COMPLETED] }
+    Trip:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        creatorId: { type: string, format: uuid }
+        fromLocation: { type: string }
+        toLocation: { type: string }
+        departureAt: { type: string, format: date-time }
+        availableSeats: { type: integer }
+        status: { type: string, enum: [ACTIVE, CANCELLED, COMPLETED] }
+    TripPage:
+      type: object
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/Trip' } }
+        totalElements: { type: integer }
+        page: { type: integer }
+        size: { type: integer }
+    TripCapacity:
+      type: object
+      properties:
+        availableSeats: { type: integer }
+        status: { type: string, enum: [ACTIVE, CANCELLED, COMPLETED] }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
