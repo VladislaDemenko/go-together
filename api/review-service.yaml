@@ -1,0 +1,90 @@
+openapi: 3.1.0
+info:
+  title: review-service
+  description: Система отзывов и репутации
+  version: 1.0.0
+paths:
+  /api/v1/reviews:
+    post:
+      tags: [public]
+      summary: Оставить отзыв о попутчике
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReview' }
+            example:
+              targetUserId: "123e4567-e89b-12d3-a456-426614174000"
+              tripId: "987fcdeb-51a2-43d7-9012-3456789abcde"
+              rating: 5
+              comment: "Отличный водитель, доехали быстро!"
+      responses:
+        '201':
+          description: Отзыв сохранен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '400':
+          description: Ошибка валидации (например, оценка вне диапазона)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+    get:
+      tags: [public]
+      summary: Получить отзывы о пользователе
+      parameters:
+        - in: query
+          name: targetUserId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Список отзывов
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content: { type: array, items: { $ref: '#/components/schemas/Review' } }
+                  totalElements: { type: integer }
+
+components:
+  schemas:
+    CreateReview:
+      type: object
+      required: [targetUserId, tripId, rating]
+      properties:
+        targetUserId: { type: string, format: uuid }
+        tripId: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 500 }
+    Review:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        authorId: { type: string, format: uuid }
+        targetUserId: { type: string, format: uuid }
+        tripId: { type: string, format: uuid }
+        rating: { type: integer }
+        comment: { type: string }
+        createdAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }

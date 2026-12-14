@@ -1,0 +1,75 @@
+openapi: 3.1.0
+info:
+  title: notification-service
+  description: Схемы асинхронных событий для брокера сообщений
+  version: 1.0.0
+# Сервис не имеет публичных REST API, он потребляет события из RabbitMQ.
+paths: {}
+
+components:
+  schemas:
+    BaseEvent:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string }
+        schemaVersion: { type: integer, example: 1 }
+        occurredAt: { type: string, format: date-time }
+        payload: { type: object }
+
+    JoinRequestCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            eventType: { type: string, enum: [JoinRequestCreated] }
+            payload:
+              type: object
+              properties:
+                requestId: { type: string, format: uuid }
+                tripId: { type: string, format: uuid }
+                requesterId: { type: string, format: uuid }
+                tripCreatorId: { type: string, format: uuid }
+
+    JoinRequestApprovedEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            eventType: { type: string, enum: [JoinRequestApproved] }
+            payload:
+              type: object
+              properties:
+                requestId: { type: string, format: uuid }
+                tripId: { type: string, format: uuid }
+                requesterId: { type: string, format: uuid }
+
+    JoinRequestRejectedEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            eventType: { type: string, enum: [JoinRequestRejected] }
+            payload:
+              type: object
+              properties:
+                requestId: { type: string, format: uuid }
+                tripId: { type: string, format: uuid }
+                requesterId: { type: string, format: uuid }
+                reason: { type: string, example: "TRIP_UNAVAILABLE" }
+
+    TripCancelledEvent:
+      allOf:
+        - $ref: '#/components/schemas/BaseEvent'
+        - type: object
+          properties:
+            eventType: { type: string, enum: [TripCancelled] }
+            payload:
+              type: object
+              properties:
+                tripId: { type: string, format: uuid }
+                tripCreatorId: { type: string, format: uuid }
+                affectedRequesterIds:
+                  type: array
+                  items: { type: string, format: uuid }

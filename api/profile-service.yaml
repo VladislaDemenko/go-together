@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: profile-service
+  description: Управление профилями студентов и рейтингами
+  version: 1.0.0
+paths:
+  /api/v1/profiles/me:
+    put:
+      tags: [public]
+      summary: Обновить свой профиль
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
+            example:
+              university: "МГТУ им. Баумана"
+              faculty: "ИУ"
+      responses:
+        '200':
+          description: Профиль обновлен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+              example:
+                id: "123e4567-e89b-12d3-a456-426614174000"
+                fullName: "Иван Иванов"
+                university: "МГТУ им. Баумана"
+                rating: 4.8
+                isVerified: true
+
+  /api/v1/profiles/{id}:
+    get:
+      tags: [public]
+      summary: Получить профиль студента
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Профиль найден
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '404':
+          description: Профиль не найден
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /internal/v1/profiles/{id}:
+    get:
+      tags: [internal]
+      summary: Получить профиль (для внутренних вызовов)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Профиль найден
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+
+components:
+  schemas:
+    UpdateProfileRequest:
+      type: object
+      properties:
+        university: { type: string }
+        faculty: { type: string }
+    Profile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        university: { type: string }
+        rating: { type: number, format: double }
+        isVerified: { type: boolean }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
