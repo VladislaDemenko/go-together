@@ -1,0 +1,280 @@
+{
+  "info": {
+    "name": "Go-together Lab 4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "creatorId", "value": "11111111-1111-1111-1111-111111111111" },
+    { "key": "passenger1Id", "value": "22222222-2222-2222-2222-222222222222" },
+    { "key": "passenger2Id", "value": "33333333-3333-3333-3333-333333333333" },
+    { "key": "tripId", "value": "" },
+    { "key": "trip2Id", "value": "" },
+    { "key": "requestId", "value": "" },
+    { "key": "request1Id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Happy Path",
+      "item": [
+        {
+          "name": "1. Create creator profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "X-User-Id", "value": "{{creatorId}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"university\":\"MGTU\",\"faculty\":\"IU\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/profiles/me"
+          }
+        },
+        {
+          "name": "2. Create trip",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('tripId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-User-Id", "value": "{{creatorId}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromLocation\":\"A\",\"toLocation\":\"B\",\"departureAt\":\"2026-12-20T08:30:00Z\",\"totalSeats\":3,\"comment\":\"test\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/trips"
+          }
+        },
+        {
+          "name": "3. Create passenger profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "X-User-Id", "value": "{{passenger1Id}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"university\":\"MGTU\",\"faculty\":\"IU\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/profiles/me"
+          }
+        },
+        {
+          "name": "4. Create request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Status PENDING', () => pm.expect(pm.response.json().status).to.eql('PENDING'));",
+                  "pm.collectionVariables.set('requestId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-User-Id", "value": "{{passenger1Id}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tripId\":\"{{tripId}}\",\"comment\":\"Хочу поехать\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/requests"
+          }
+        },
+        {
+          "name": "5. Approve request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status APPROVED', () => pm.expect(pm.response.json().status).to.eql('APPROVED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-User-Id", "value": "{{creatorId}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"APPROVED\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/requests/{{requestId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Failure Path",
+      "item": [
+        {
+          "name": "1. Create trip with 1 seat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('trip2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-User-Id", "value": "{{creatorId}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromLocation\":\"A\",\"toLocation\":\"B\",\"departureAt\":\"2026-12-21T08:30:00Z\",\"totalSeats\":1}"
+            },
+            "url": "{{baseUrl}}/api/v1/trips"
+          }
+        },
+        {
+          "name": "2. First request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('request1Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-User-Id", "value": "{{passenger1Id}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tripId\":\"{{trip2Id}}\",\"comment\":\"Первый\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/requests"
+          }
+        },
+        {
+          "name": "3. Second request (expected 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Title Request Conflict', () => pm.expect(pm.response.json().title).to.eql('Request Conflict'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-User-Id", "value": "{{passenger2Id}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tripId\":\"{{trip2Id}}\",\"comment\":\"Второй\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/requests"
+          }
+        },
+        {
+          "name": "4. Reject first request (compensation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status REJECTED', () => pm.expect(pm.response.json().status).to.eql('REJECTED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-User-Id", "value": "{{creatorId}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"REJECTED\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/requests/{{request1Id}}/status"
+          }
+        }
+      ]
+    }
+  ]
+}
