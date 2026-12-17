@@ -1,4 +1,4 @@
-package сom.gotogether.service;
+package com.gotogether.service;
 
 import com.gotogether.dto.UpdateProfileRequest;
 import com.gotogether.entity.StudentProfile;

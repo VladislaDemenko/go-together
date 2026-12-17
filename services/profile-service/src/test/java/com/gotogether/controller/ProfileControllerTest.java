@@ -1,12 +1,14 @@
-package сom.gotogether.controller;
+package com.gotogether.controller;
 
+import com.gotogether.ProfileServiceApplication;
 import com.gotogether.controller.ProfileController;
 import com.gotogether.entity.StudentProfile;
-import com.gotogether.repository.StudentProfileRepository;
+import com.gotogether.service.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
@@ -16,14 +18,15 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ProfileController.class)
+@WebMvcTest(controllers = ProfileController.class)
+@ContextConfiguration(classes = ProfileServiceApplication.class)
 class ProfileControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockBean
-    private StudentProfileRepository repository;
+    private ProfileService profileService;
 
     @Test
     void getProfile_returnsOk() throws Exception {
@@ -36,7 +39,7 @@ class ProfileControllerTest {
                 .isVerified(true)
                 .build();
 
-        when(repository.findById(id)).thenReturn(Optional.of(profile));
+        when(profileService.getProfile(id)).thenReturn(profile);
 
         mockMvc.perform(get("/api/v1/profiles/" + id))
                 .andExpect(status().isOk());
@@ -45,7 +48,8 @@ class ProfileControllerTest {
     @Test
     void getProfile_returnsNotFound() throws Exception {
         UUID id = UUID.randomUUID();
-        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(profileService.getProfile(id))
+                .thenThrow(new com.gotogether.exception.ProfileNotFoundException(id.toString()));
 
         mockMvc.perform(get("/api/v1/profiles/" + id))
                 .andExpect(status().isNotFound());
