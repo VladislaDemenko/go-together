@@ -30,13 +30,17 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Lowercase repository name
+        id: repo
+        run: echo "name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
+
       - name: Build and test ${{ matrix.service }}
         run: mvn -pl services/${{ matrix.service }} -am clean test
 
       - name: Build Docker image
         run: |
           docker build \
-            -t ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }} \
+            -t ghcr.io/${{ steps.repo.outputs.name }}/${{ matrix.service }}:${{ github.sha }} \
             -f services/${{ matrix.service }}/Dockerfile \
             .
 
